@@ -14,6 +14,8 @@
 <link href="https://fonts.googleapis.com/css2?family=PT+Serif:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="blanks.js?v=1"></script>
+<script src="fin-tools.js?v=1"></script>
+<script src="fin-game.js?v=1"></script>
 <style>
 /* Тема «Изумруд и золото» — одна для всех языков */
 :root, html[data-lang="ru"], html[data-lang="kz"], html[data-lang="uz"], html[data-lang="uzl"] {
@@ -533,6 +535,8 @@ function videoEmbed(url){
   else return `<p><a href="${esc(u)}" target="_blank" rel="noopener">▶ ${esc(u)}</a></p>`;
   return `<div class="video"><iframe src="${esc(u)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
 }
+if (window.FinTools) FinTools.setContext(() => ({ lang:S.lang, sb, prefix:P, user:S.user && S.user.id }));
+window.FIN_CTX = () => ({ lang:S.lang, sb, prefix:P, user:S.user && S.user.id });
 window.BLANKS_CTX = () => ({ lang:S.lang, prefix:P, user:S.user && S.user.id, brand:"Finance Platform", site:"finance.bncenter.kz", accent:"#1f7a5c" });
 function figureHtml(url, cap){
   const u = esc(url), media = /\.(mp4|webm)(\?|$)/i.test(url)
@@ -548,6 +552,9 @@ function textHtml(src){
     if (fm) return figureHtml(fm[2], fm[1]);
     const bm = block.trim().match(/^\[\[blank:([\w-]+)\]\]$/);
     if (bm) return `<div data-blank="${esc(bm[1])}"></div>`;
+    const tm = block.trim().match(/^\[\[tool:([\w-]+)\]\]$/);
+    if (tm) return `<div data-tool="${esc(tm[1])}"></div>`;
+    if (block.trim() === "[[game]]") return `<div data-fin-game></div>`;
     const lines = block.split("\n");
     if (lines.every(l => /^\s*-\s+/.test(l))) return "<ul>" + lines.map(l => "<li>" + inline(l.replace(/^\s*-\s+/, "")) + "</li>").join("") + "</ul>";
     return lines.map(l => /^##\s+/.test(l) ? "<h3>" + inline(l.replace(/^##\s+/, "")) + "</h3>" : null).every(x => x)
@@ -571,6 +578,8 @@ async function renderMaterial(m, id){
       ${x.source ? `<p class="muted" style="margin-top:22px">📚 ${t("srcLabel")}: ${esc(x.source)}</p>` : ""}
     </div>`;
   if (window.Blanks) Blanks.mountAll(m);
+  if (window.FinTools) FinTools.mountAll(m);
+  if (window.FinGame) FinGame.mountAll(m);
 }
 async function toggleFav(id){
   if (S.favs.has(id)) { await sb.from(P + "_favorites").delete().eq("user_id", S.user.id).eq("material_id", id); S.favs.delete(id); }
